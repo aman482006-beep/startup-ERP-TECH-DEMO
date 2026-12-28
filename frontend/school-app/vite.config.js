@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 
 // The browser only talks to this origin. /api is passed on to Express, so the login cookie is first-party.
 export default defineConfig({
+  base: process.env.GITHUB_PAGES === 'true' ? '/startup-ERP-TECH-DEMO/' : '/',
   plugins: [react(), tailwindcss()],
   server: { port: 5174, proxy: { '/api': 'http://localhost:4000' } },
 });
