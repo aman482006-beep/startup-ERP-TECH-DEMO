@@ -26,7 +26,7 @@ const PAGES = {
   teacher: [{ index: true, element: <TeacherToday /> }, { path: 'assignments', element: <Assignments /> }, { path: 'assignments/:id', element: <Marks /> }, ...staff],
   student: [{ index: true, element: <MyWeek /> }, { path: 'assignments', element: <MyWork /> }, { path: 'report', element: <ReportCard /> }, notices],
 };
-const router = Object.fromEntries(Object.entries(PAGES).map(([role, children]) => [role, () => createBrowserRouter([{ element: <Layout />, children: [...children, { path: '*', element: <Navigate to="/" replace /> }] }])]));
+const router = Object.fromEntries(Object.entries(PAGES).map(([role, children]) => [role, () => createBrowserRouter([{ element: <Layout />, children: [...children, { path: '*', element: <Navigate to="/" replace /> }] }], { basename: import.meta.env.BASE_URL })]));
 const made = {};
 
 export default function App() {
