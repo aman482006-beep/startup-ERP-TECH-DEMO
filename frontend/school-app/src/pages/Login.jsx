@@ -5,7 +5,7 @@ import { Crest, ThemeButton } from '../components/Layout.jsx';
 import { Button, cx, Field, Input } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 
-const DEMO = import.meta.env.DEV && [['Principal', 'admin@fernhill.test'], ['Teacher', 'daniel.cole@fernhill.test'], ['Student', 'emma.wilson@fernhill.test']];
+const DEMO = (import.meta.env.DEV || import.meta.env.VITE_STATIC_DEMO === '1') && [['Principal', 'admin@fernhill.test'], ['Teacher', 'daniel.cole@fernhill.test'], ['Student', 'emma.wilson@fernhill.test']];
 const ROWS = [6, 7, 6, 7]; // the class photo, from the back row to the front
 
 export default function Login() {
