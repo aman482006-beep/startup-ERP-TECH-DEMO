@@ -38,7 +38,7 @@ export default function Layout() {
   const { data: me } = useMe();
   const leave = async () => {
     await api.post('/auth/logout');
-    window.location.assign('/'); // a full page load, so nothing from this account stays in memory
+    window.location.assign(import.meta.env.BASE_URL); // reload inside the deployed app, not the domain root
   };
   return (
     <div className="flex min-h-dvh max-md:flex-col print:block">
@@ -75,6 +75,21 @@ function TopBar({ me }) {
     <header className="flex h-[74px] items-center gap-3 print:hidden">
       <p className="mr-auto font-display text-lg font-semibold tracking-tight whitespace-nowrap">Fernhill School<span className="ml-3 font-sans text-[15px] font-normal tracking-normal text-mute max-lg:hidden">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, {clock(now)}</span></p>
       {me.role !== 'student' && <Finder />}
+      {import.meta.env.VITE_STATIC_DEMO === '1' && (
+        <select
+          aria-label="Switch demo role"
+          value={me.role}
+          onChange={(event) => {
+            localStorage.setItem('fernhill-preview-role', event.target.value);
+            window.location.assign(import.meta.env.BASE_URL);
+          }}
+          className="h-10 rounded-full border border-line bg-sheet px-3 text-sm font-medium text-mute"
+        >
+          <option value="teacher">Teacher demo</option>
+          <option value="student">Student demo</option>
+          <option value="admin">Principal demo</option>
+        </select>
+      )}
       <ThemeButton className="bg-sheet max-sm:hidden" />
       <Link to="/notices" aria-label={`Notices, ${notices.length}`} className="relative grid size-10 place-items-center rounded-full bg-sheet text-mute transition hover:text-ink"><Bell className="size-[18px]" />{notices.length > 0 && <i className="absolute -top-0.5 -right-0.5 grid size-[18px] place-items-center rounded-full bg-red text-[11px] font-semibold text-white not-italic">{notices.length}</i>}</Link>
       <span className="flex items-center gap-2.5 rounded-full bg-sheet py-1 pr-4 pl-1 max-sm:pr-1"><Avatar id={me.portrait} size={36} /><span className="leading-tight max-sm:hidden"><b className="block font-semibold">{me.name}</b><span className="block text-[13px] text-mute">{me.role === 'student' ? `Class ${me.class?.name}` : me.role === 'teacher' ? `${me.subject} teacher` : 'Principal'}</span></span></span>
