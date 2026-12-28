@@ -1,3 +1,7 @@
+import { demoRequest, demoStreamComment } from './demo.js';
+
+const STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === '1';
+
 // The browser only talks to this origin: /api is passed on to Express, so the
 // login cookie stays first-party.
 class ApiError extends Error {
@@ -8,6 +12,7 @@ class ApiError extends Error {
 }
 
 async function request(method, path, body) {
+  if (STATIC_DEMO) return demoRequest(method, path, body);
   const response = await fetch(`/api${path}`, {
     method,
     credentials: 'same-origin',
@@ -37,6 +42,7 @@ export const api = {
 
 // The report comment, one word at a time, as Server-Sent Events.
 export async function streamComment(studentId, tone, { onPiece, signal } = {}) {
+  if (STATIC_DEMO) return demoStreamComment(studentId, tone, { onPiece });
   const response = await fetch(`/api/reports/${studentId}/write`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
