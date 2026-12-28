@@ -306,9 +306,9 @@ export function demoRequest(method, path, body = {}) {
   if (method === 'GET' && path === '/notices') return noticesForRole();
   if (method === 'GET' && path === '/classes') return classList;
   if (method === 'GET' && path === '/students') return class8BNames.map((s) => profileFor(s.id));
-  const classReports = path.match(/^\\/reports\\/class\\/([^/?]+)$/);
+  const classReports = path.match(/^\/reports\/class\/([^/?]+)$/);
   if (method === 'GET' && classReports) return rosterFor(CLASS_NAMES.find((name) => CLASS_IDS[name] === classReports[1]) || '8B').map((s, i) => ({ id: s.id, name: s.name, portrait: s.portrait, status: i < 7 ? 'approved' : i === 7 ? 'draft' : 'empty' }));
-  const reportMatch = path.match(/^\\/reports\\/([^/?]+)$/);
+  const reportMatch = path.match(/^\/reports\/([^/?]+)$/);
   if (method === 'GET' && reportMatch) return reportFor(reportMatch[1]);
   const studentMatch = path.match(/^\/students\/([^/?]+)$/);
   if (method === 'GET' && studentMatch) return profileFor(studentMatch[1]);
