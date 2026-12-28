@@ -1,8 +1,9 @@
 // A real MongoDB for local development, without installing one: npm run db
 import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 
-const dbPath = new URL('../../.data', import.meta.url).pathname;
+const dbPath = fileURLToPath(new URL('../../.data', import.meta.url));
 mkdirSync(dbPath, { recursive: true });
 const db = await MongoMemoryServer.create({
   instance: { port: 27017, dbName: 'school', dbPath, storageEngine: 'wiredTiger' },
