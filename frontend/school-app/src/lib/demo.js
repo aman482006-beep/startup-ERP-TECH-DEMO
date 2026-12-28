@@ -70,6 +70,19 @@ const rosterFor = (className) => className === '8B'
       guardian: { name: 'Parent ' + (i + 1), phone: '+1 512 555 0100' },
     }));
 
+const teacherList = [
+  ['Daniel Cole', 'Maths', 1, 'daniel.cole@fernhill.test'],
+  ['Rachel Nolan', 'Science', 14, 'rachel.nolan@fernhill.test'],
+  ['Peter Hart', 'English', 19, 'peter.hart@fernhill.test'],
+  ['Julia Quinn', 'History', 10, 'julia.quinn@fernhill.test'],
+  ['Simon Ellis', 'Geography', 27, 'simon.ellis@fernhill.test'],
+  ['Clara Vega', 'Art', 12, 'clara.vega@fernhill.test'],
+  ['Marcus Boyd', 'PE', 17, 'marcus.boyd@fernhill.test'],
+].map(([name, subject, portrait, email], i) => ({
+  id: 'teacher-' + i, _id: 'teacher-' + i, name, email, subject, portrait,
+  lessons: 5, homeroom: i === 0 ? '8B' : null,
+}));
+
 const studentDays = Array.from({ length: 20 }, (_, i) => ({
   day: shift(i - 19),
   status: i === 0 ? 'absent' : 'present',
@@ -174,11 +187,37 @@ const events = [
   { id: 'event-history-exam', title: 'History exam, grade 7', day: shift(10), time: '11:30 AM', kind: 'exam' },
 ];
 const notices = [
-  { id: 'notice-1', title: 'Winter concert on Thursday evening', body: 'Doors open at 6:00 in the main hall. Choir and orchestra students should arrive by 5:15.', audience: 'everyone', author: { name: 'Helen Marsh', role: 'admin', portrait: 34 }, createdAt: today + 'T09:00:00.000Z' },
-  { id: 'notice-2', title: 'Report cards are due on Friday', body: 'Please approve every comment for your homeroom class by the end of the day.', audience: 'teachers', author: { name: 'Helen Marsh', role: 'admin', portrait: 34 }, createdAt: today + 'T08:00:00.000Z' },
-  { id: 'notice-3', title: 'Bring a calculator tomorrow', body: 'We start with the graphs you drew this week. The school can lend you one if you need it.', audience: 'class', class: { _id: CLASS_IDS['8B'], name: '8B' }, author: { name: 'Daniel Cole', role: 'teacher', portrait: 1 }, createdAt: today + 'T07:00:00.000Z' },
-  { id: 'notice-4', title: 'Maths homework reminder', body: 'Please show every step in your working.', audience: 'class', class: { _id: CLASS_IDS['8B'], name: '8B' }, author: { name: 'Daniel Cole', role: 'teacher', portrait: 1 }, createdAt: today + 'T06:00:00.000Z' },
+  { id: 'notice-1', title: 'Winter concert on Thursday evening', body: 'Doors open at 6:00 in the main hall. Choir and orchestra students should arrive by 5:15.', audience: 'everyone', author: { name: 'Helen Marsh', role: 'admin', portrait: 34 }, at: today + 'T09:00:00.000Z' },
+  { id: 'notice-2', title: 'Report cards are due on Friday', body: 'Please approve every comment for your homeroom class by the end of the day.', audience: 'teachers', author: { name: 'Helen Marsh', role: 'admin', portrait: 34 }, at: today + 'T08:00:00.000Z' },
+  { id: 'notice-3', title: 'Bring a calculator tomorrow', body: 'We start with the graphs you drew this week. The school can lend you one if you need it.', audience: 'class', class: { _id: CLASS_IDS['8B'], name: '8B' }, author: { name: 'Daniel Cole', role: 'teacher', portrait: 1 }, at: today + 'T07:00:00.000Z', mine: true },
+  { id: 'notice-4', title: 'Maths homework reminder', body: 'Please show every step in your working.', audience: 'class', class: { _id: CLASS_IDS['8B'], name: '8B' }, author: { name: 'Daniel Cole', role: 'teacher', portrait: 1 }, at: today + 'T06:00:00.000Z', mine: true },
 ];
+
+const letterFor = (value) => value >= 90 ? 'A' : value >= 80 ? 'B' : value >= 70 ? 'C' : value >= 60 ? 'D' : 'F';
+const reportFor = (studentId) => {
+  const student = profileFor(studentId);
+  const subjects = student.subjects.map((subject) => ({
+    ...subject,
+    marks: [Math.max(40, subject.average - 5), subject.average],
+    change: subject.average >= 85 ? 4 : -2,
+    letter: letterFor(subject.average),
+  }));
+  return {
+    student: { id: student.id, name: student.name, portrait: student.portrait, class: student.class },
+    term: 'Autumn 2026',
+    subjects,
+    average: student.average,
+    missing: student.name === 'Max Donovan' ? 4 : 0,
+    attendance: {
+      present: student.attendance.present, late: student.attendance.late,
+      absent: student.attendance.absent, total: student.attendance.total,
+    },
+    comment: [{ from: 'Maths', text: student.name === 'Emma Wilson' ? 'Emma has made excellent progress in Maths and should keep explaining each step clearly.' : 'There is steady progress this term. Keep practising and asking questions when something is unclear.' }],
+    status: 'approved',
+    approvedBy: 'Daniel Cole',
+    approvedAt: today + 'T09:00:00.000Z',
+  };
+};
 
 const teacherAbout = {
   classes: classList.map((c, i) => ({
@@ -259,13 +298,18 @@ export function demoRequest(method, path, body = {}) {
     throw error;
   }
   if (method === 'GET' && path === '/classes/lessons') return role === 'teacher' ? teacherLessons() : studentLessons();
+  if (method === 'GET' && path === '/teachers') return teacherList;
   if (method === 'GET' && path === '/today/teacher') return teacherAbout;
   if (method === 'GET' && path === '/today') return todayForAdmin();
   if (method === 'GET' && path === '/assignments') return studentData();
   if (method === 'GET' && path === '/events') return events.slice().sort((a, b) => a.day.localeCompare(b.day));
   if (method === 'GET' && path === '/notices') return noticesForRole();
   if (method === 'GET' && path === '/classes') return classList;
-  if (method === 'GET' && path === '/students') return class8BNames;
+  if (method === 'GET' && path === '/students') return class8BNames.map((s) => profileFor(s.id));
+  const classReports = path.match(/^\\/reports\\/class\\/([^/?]+)$/);
+  if (method === 'GET' && classReports) return rosterFor(CLASS_NAMES.find((name) => CLASS_IDS[name] === classReports[1]) || '8B').map((s, i) => ({ id: s.id, name: s.name, portrait: s.portrait, status: i < 7 ? 'approved' : i === 7 ? 'draft' : 'empty' }));
+  const reportMatch = path.match(/^\\/reports\\/([^/?]+)$/);
+  if (method === 'GET' && reportMatch) return reportFor(reportMatch[1]);
   const studentMatch = path.match(/^\/students\/([^/?]+)$/);
   if (method === 'GET' && studentMatch) return profileFor(studentMatch[1]);
   const attendanceMatch = path.match(/^\/attendance\/([^/?]+)$/);
@@ -275,6 +319,16 @@ export function demoRequest(method, path, body = {}) {
   if (method === 'POST' && path === '/events') {
     const item = { id: 'event-' + Date.now(), kind: 'event', ...body };
     events.push(item);
+    return { id: item.id };
+  }
+  if (method === 'DELETE' && path.startsWith('/notices/')) {
+    const index = notices.findIndex((n) => n.id === path.split('/').at(-1));
+    if (index >= 0) notices.splice(index, 1);
+    return null;
+  }
+  if (method === 'POST' && path === '/notices') {
+    const item = { id: 'notice-' + Date.now(), at: new Date().toISOString(), author: { name: me.name, portrait: me.portrait }, mine: true, ...body };
+    notices.unshift(item);
     return { id: item.id };
   }
   if (method === 'DELETE' && path.startsWith('/events/')) {
