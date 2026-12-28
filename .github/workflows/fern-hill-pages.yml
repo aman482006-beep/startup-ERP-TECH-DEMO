@@ -1,0 +1,72 @@
+name: Build and publish Fernhill School
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/school-app/**'
+      - '.github/workflows/fern-hill-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: fernhill-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/school-app/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend/school-app
+        run: npm ci
+      - name: Build the Fernhill preview
+        working-directory: frontend/school-app
+        run: npm run build
+        env:
+          VITE_STATIC_DEMO: '1'
+          GITHUB_PAGES: 'true'
+          PAGES_BASE_PATH: '/startup-ERP-TECH-DEMO/'
+      - name: Add SPA fallback
+        working-directory: frontend/school-app
+        run: cp dist/index.html dist/404.html
+      - name: Prepare the repository-root Pages files
+        run: |
+          cp -R frontend/school-app/dist/. .
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html 404.html favicon.svg assets .nojekyll
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Fernhill School frontend"
+            git push
+          fi
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/school-app/dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy the Fernhill frontend
+        id: deployment
+        uses: actions/deploy-pages@v4
